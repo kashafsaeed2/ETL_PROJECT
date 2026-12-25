@@ -106,7 +106,7 @@ try:
                 "temperature_2m",
                 "precipitation_probability"
             ],
-            "forecast_days": 1,
+            "forecast_days": 2,
             "timezone": "auto"
         },
         timeout=20
@@ -237,7 +237,7 @@ try:
 
     # HOURLY FORECAST
     st.divider()
-    st.header("📈 Today's Weather Forecast")
+    st.header("📈 Next 24 Hours Forecast")
 
     hourly = weather_data["hourly"]
 

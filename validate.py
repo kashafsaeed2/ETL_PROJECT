@@ -1,36 +1,25 @@
-
 import pandas as pd
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from datetime import datetime
 
-# Define data structure
 class WeatherRecord(BaseModel):
     time: datetime
-    temperature_2m: float
-    relative_humidity_2m: float
-    precipitation: float
-    wind_speed_10m: float
+    temperature_2m: float = Field(ge=-10, le=55)
+    relative_humidity_2m: float = Field(ge=0, le=100)
+    precipitation: float = Field(ge=0)
+    wind_speed_10m: float = Field(ge=0)
 
+if __name__ == "__main__":
+    df = pd.read_csv("data/weather_cleaned.csv")
+    valid, rejected = [], []
 
-# Read cleaned CSV file
-df = pd.read_csv("data/weather_cleaned.csv")
+    for record in df.to_dict(orient="records"):
+        try:
+            valid.append(WeatherRecord(**record).model_dump())
+        except ValidationError as error:
+            rejected.append({**record, "reason": str(error)})
 
-valid_records = []
+    pd.DataFrame(valid).to_csv("data/weather_validated.csv", index=False)
+    pd.DataFrame(rejected).to_csv("data/weather_rejected.csv", index=False)
 
-# Validate each record
-for record in df.to_dict(orient="records"):
-    try:
-        weather = WeatherRecord(**record)
-        valid_records.append(weather.model_dump())
-
-    except ValidationError as error:
-        print("Invalid record:", error)
-
-# Save validated data
-validated_df = pd.DataFrame(valid_records)
-validated_df.to_csv("data/weather_validated.csv", index=False)
-
-print("Data validation completed!")
-print("Total records:", len(df))
-print("Valid records:", len(validated_df))
-print("Invalid records:", len(df) - len(validated_df))
+    print("Total:", len(df), "Valid:", len(valid), "Rejected:", len(rejected))

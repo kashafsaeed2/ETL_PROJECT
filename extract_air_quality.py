@@ -1,6 +1,6 @@
-
 import requests
 import json
+import time
 
 url = "https://air-quality-api.open-meteo.com/v1/air-quality"
 
@@ -20,17 +20,27 @@ params = {
     "timezone": "Asia/Karachi"
 }
 
-response = requests.get(url, params=params)
+# 3 dafa koshish karo
+for attempt in range(1, 4):
+    try:
+        response = requests.get(url, params=params, timeout=20)
+    except requests.RequestException as error:
+        print("Connection error:", error)
+    else:
+        if response.status_code == 200:
+            with open("air_quality_raw.json", "w") as file:
+                json.dump(response.json(), file, indent=4)
+            print("Air quality data saved in air_quality_raw.json")
+            break
 
-if response.status_code == 200:
+        print("Error:", response.status_code)
 
-    data = response.json()
+        # 429 aur 500+ ke ilawa retry ka faida nahi
+        if response.status_code != 429 and response.status_code < 500:
+            raise SystemExit("Request ghalat hai, parameters check karo.")
 
-    with open("air_quality_raw.json", "w") as file:
-        json.dump(data, file, indent=4)
-
-    print("Air Quality data fetched successfully!")
-    print("Data saved in air_quality_raw.json")
-
+    if attempt < 3:
+        print("Dobara koshish ho rahi hai...")
+        time.sleep(5 * attempt)
 else:
-    print("Error:", response.status_code)
+    raise SystemExit("3 koshishon ke baad bhi data nahi mila.")

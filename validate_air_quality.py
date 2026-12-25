@@ -1,40 +1,27 @@
-
 import pandas as pd
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from datetime import datetime
 
 class AirQualityRecord(BaseModel):
     time: datetime
-    pm10: float
-    pm2_5: float
-    carbon_monoxide: float
-    nitrogen_dioxide: float
-    sulphur_dioxide: float
-    ozone: float
+    pm10: float = Field(ge=0)
+    pm2_5: float = Field(ge=0)
+    carbon_monoxide: float = Field(ge=0)
+    nitrogen_dioxide: float = Field(ge=0)
+    sulphur_dioxide: float = Field(ge=0)
+    ozone: float = Field(ge=0)
 
-# Read cleaned data
-df = pd.read_csv("data/air_quality_cleaned.csv")
+if __name__ == "__main__":
+    df = pd.read_csv("data/air_quality_cleaned.csv")
+    valid, rejected = [], []
 
-valid_records = []
+    for record in df.to_dict(orient="records"):
+        try:
+            valid.append(AirQualityRecord(**record).model_dump())
+        except ValidationError as error:
+            rejected.append({**record, "reason": str(error)})
 
-# Validate each record
-for record in df.to_dict(orient="records"):
-    try:
-        air_quality = AirQualityRecord(**record)
-        valid_records.append(air_quality.model_dump())
+    pd.DataFrame(valid).to_csv("data/air_quality_validated.csv", index=False)
+    pd.DataFrame(rejected).to_csv("data/air_quality_rejected.csv", index=False)
 
-    except ValidationError as error:
-        print("Invalid record:", error)
-
-# Save validated data
-validated_df = pd.DataFrame(valid_records)
-
-validated_df.to_csv(
-    "data/air_quality_validated.csv",
-    index=False
-)
-
-print("Air Quality validation completed!")
-print("Total records:", len(df))
-print("Valid records:", len(validated_df))
-print("Invalid records:", len(df) - len(validated_df))
+    print("Total:", len(df), "Valid:", len(valid), "Rejected:", len(rejected))

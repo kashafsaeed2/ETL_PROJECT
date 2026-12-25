@@ -9,6 +9,7 @@ with open("weather_raw.json", "r") as file:
 
 # Convert into DataFrame
 df = pd.DataFrame(data["hourly"])
+rows_before = len(df)
 
 # Convert time into datetime
 df["time"] = pd.to_datetime(df["time"])
@@ -25,6 +26,7 @@ print(df.isnull().sum())
 
 # Remove missing values
 df = df.dropna()
+print("Rows before:", rows_before, "Rows after:", len(df))
 
 # Create data folder
 os.makedirs("data", exist_ok=True)
