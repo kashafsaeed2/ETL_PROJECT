@@ -7,7 +7,7 @@ import sqlite3
 weather_df = pd.read_csv("data/weather_validated.csv")
 air_df = pd.read_csv("data/air_quality_validated.csv")
 
-# Merge datasets using time
+# Merge datasets 
 combined_df = pd.merge(
     weather_df,
     air_df,
